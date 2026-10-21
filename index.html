@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Viaje a Orlando</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orlando">
+<meta name="theme-color" content="#0c1424">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Layout: one screen per tab, bottom tab bar like a native iOS app. Departure board navy with amber signage accent. */
+:root{
+  color-scheme:dark;
+  --bg:#0c1424; --surface:#141f35; --surface2:#1b2842; --line:#25344f;
+  --ink:#eef2f9; --muted:#93a1b9; --amber:#f2b33d; --amberInk:#2a1b00;
+  --ok:#4fc28a; --warn:#f08a4b; --sky:#7cb4ff;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  --r:18px; --tab:64px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+body{overscroll-behavior-y:none}
+button,input{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:8px}
+[hidden]{display:none!important}
+
+main{
+  padding-top:calc(env(safe-area-inset-top,0px) + 14px);
+  padding-bottom:calc(var(--tab) + env(safe-area-inset-bottom,0px) + 24px);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  max-width:560px;margin:0 auto;
+}
+.view{display:grid;gap:14px;animation:in .25s ease}
+@keyframes in{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.view{animation:none}}
+
+.eyebrow{font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-size:2.1rem;line-height:1.1;margin:2px 0 0;font-weight:700;letter-spacing:-.01em}
+h2{font-family:var(--display);font-size:1.15rem;margin:0;font-weight:650}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+.card{background:var(--surface);border-radius:var(--r);padding:16px;display:grid;gap:12px}
+.list{background:var(--surface);border-radius:var(--r);overflow:hidden}
+.list > *{padding:13px 16px;border-top:1px solid var(--line)}
+.list > *:first-child{border-top:0}
+
+/* boarding pass hero */
+.pass{background:linear-gradient(160deg,#1c2c4c 0%,#121d33 100%);border-radius:22px;overflow:hidden;position:relative}
+.pass .head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 0}
+.chip{font-family:var(--mono);font-size:.85rem;background:var(--amber);color:var(--amberInk);padding:4px 10px;border-radius:999px;font-weight:600}
+.route{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 18px 14px;gap:8px}
+.route .code{font-family:var(--display);font-size:3.4rem;font-weight:800;line-height:1;letter-spacing:-.02em}
+.route .city{font-size:.8rem;color:var(--muted)}
+.route .r{text-align:right}
+.route .mid{display:grid;justify-items:center;gap:4px;color:var(--muted);font-size:.75rem}
+.route .mid svg{width:30px;height:30px;color:var(--amber)}
+.perf{position:relative;height:0;border-top:2px dashed rgba(255,255,255,.18);margin:0 18px}
+.perf::before,.perf::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--bg)}
+.perf::before{left:-28px}.perf::after{right:-28px}
+.times{display:grid;grid-template-columns:repeat(4,1fr);padding:14px 10px 16px}
+.times div{text-align:center;min-width:0}
+.times .v{font-family:var(--mono);font-size:1rem;font-weight:600;margin-top:2px}
+.times .key .v{color:var(--amber)}
+.times .eyebrow{font-size:.62rem;letter-spacing:.08em}
+
+.count{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.count .big{font-family:var(--display);font-size:2.3rem;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.phase{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
+.dot.warn{background:var(--warn);box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 25%,transparent)}
+
+/* timeline */
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:76px 18px 1fr;gap:10px;align-items:start;padding:10px 0;position:relative}
+.tl .t{font-family:var(--mono);font-size:.92rem;font-weight:600;padding-top:1px}
+.tl .rail{position:relative;height:100%;display:flex;justify-content:center}
+.tl .rail::before{content:"";position:absolute;top:22px;bottom:-12px;width:2px;background:var(--line)}
+.tl li:last-child .rail::before{display:none}
+.tl .node{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted);margin-top:5px;background:var(--surface);position:relative;z-index:1}
+.tl li.key .node{border-color:var(--amber);background:var(--amber)}
+.tl li.done{opacity:.45}
+.tl li.now .node{border-color:var(--ok);background:var(--ok)}
+.tl b{font-weight:600}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border-radius:14px;border:0;background:var(--amber);color:var(--amberInk);font-weight:650;text-decoration:none;cursor:pointer}
+.btn.ghost{background:var(--surface2);color:var(--ink)}
+.btn.danger{background:transparent;color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 50%,transparent)}
+.btn svg{width:18px;height:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row > .btn{flex:1 1 140px}
+
+/* rows */
+.kv{display:grid;grid-template-columns:96px 1fr;gap:12px}
+.kv .k{color:var(--muted);font-size:.86rem}
+.kv .v{min-width:0}
+.tag{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+.tag.a{background:var(--amber);color:var(--amberInk)}
+.tag.b{background:var(--surface2);color:var(--muted)}
+.callout{border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--sky) 12%,var(--surface));font-size:.92rem}
+.callout.ok{background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
+.copyline{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.copybtn{border:0;background:var(--surface2);border-radius:10px;padding:7px 12px;font-size:.85rem;font-weight:600;cursor:pointer}
+.script{font-size:1.08rem;line-height:1.55;background:color-mix(in srgb,var(--amber) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);border-radius:14px;padding:14px}
+
+/* boarding pass slot */
+.slot{display:grid;gap:12px}
+.pass-img{background:#fff;border-radius:16px;padding:10px;display:flex;justify-content:center}
+.pass-img img{max-width:100%;max-height:72vh;border-radius:8px;display:block}
+.empty{border:2px dashed var(--line);border-radius:18px;padding:26px 18px;display:grid;justify-items:center;gap:10px;text-align:center}
+.empty svg{width:44px;height:44px;color:var(--muted)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:9px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--surface2);color:var(--ink)}
+
+/* pills */
+.meter{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--amber);border-radius:99px;transition:width .3s}
+.check{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:12px;cursor:pointer;user-select:none}
+.check input{position:absolute;opacity:0;pointer-events:none}
+.box{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;transition:.15s}
+.box svg{width:14px;height:14px;opacity:0;color:var(--amberInk)}
+.check input:checked + .box{background:var(--amber);border-color:var(--amber)}
+.check input:checked + .box svg{opacity:1}
+.check input:checked ~ .name{color:var(--muted);text-decoration:line-through}
+.check input:focus-visible + .box{outline:3px solid var(--amber);outline-offset:2px}
+.qty{font-family:var(--mono);font-weight:700;font-size:1.05rem;color:var(--amber);font-variant-numeric:tabular-nums}
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 auto;scroll-snap-align:start;border:0;background:var(--surface);border-radius:14px;padding:8px 0;width:56px;display:grid;justify-items:center;gap:2px;cursor:pointer}
+.day .w{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.day .n{font-family:var(--display);font-size:1.25rem;font-weight:700}
+.day .m{width:6px;height:6px;border-radius:50%;background:transparent}
+.day.full .m{background:var(--ok)}
+.day.part .m{background:var(--amber)}
+.day[aria-selected="true"]{background:var(--amber);color:var(--amberInk)}
+.day[aria-selected="true"] .w{color:var(--amberInk)}
+.day[aria-selected="true"].full .m{background:var(--amberInk)}
+
+/* tab bar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;
+  padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-right,0px));
+  background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);
+  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr)}
+nav.tabs a{display:grid;justify-items:center;gap:3px;padding:6px 0;text-decoration:none;color:var(--muted);font-size:.68rem;font-weight:600}
+nav.tabs a svg{width:25px;height:25px}
+nav.tabs a[aria-current="page"]{color:var(--amber)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+
+.toast{position:fixed;left:50%;bottom:calc(var(--tab) + env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-weight:600;font-size:.88rem;z-index:40}
+.offline{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted)}
+.foot{text-align:center;font-size:.78rem;color:var(--muted);padding-top:4px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plane" viewBox="0 0 24 24"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path stroke="currentColor" stroke-width="1.8" stroke-dasharray="2 2" d="M14 6v12"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M5 16V11l2-5h10l2 5v5M3 16h18v3h-3v-1H6v1H3z"/><circle cx="7.5" cy="13" r="1.2" fill="currentColor"/><circle cx="16.5" cy="13" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3" y="8.5" width="18" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8" transform="rotate(-40 12 12)"/><path stroke="currentColor" stroke-width="1.8" d="M9.3 9.2l5.4 5.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M4 18l5-5 4 4 3-3 4 4"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></symbol>
+</svg>
+
+<main id="app"></main>
+
+<nav class="tabs" aria-label="Secciones">
+  <a href="#viaje" data-tab="viaje"><svg><use href="#i-plane"/></svg>Viaje</a>
+  <a href="#pase" data-tab="pase"><svg><use href="#i-ticket"/></svg>Pase</a>
+  <a href="#parking" data-tab="parking"><svg><use href="#i-car"/></svg>Parking</a>
+  <a href="#pastillas" data-tab="pastillas"><svg><use href="#i-pill"/></svg>Pastillas</a>
+</nav>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- data ---------- */
+var T = { // Puerto Rico and Orlando are both UTC-4 on these dates
+  leave:  new Date('2026-10-22T08:45:00-04:00'),
+  status: new Date('2026-10-22T09:30:00-04:00'),
+  parked: new Date('2026-10-22T10:00:00-04:00'),
+  airport:new Date('2026-10-22T11:00:00-04:00'),
+  board:  new Date('2026-10-22T12:15:00-04:00'),
+  door:   new Date('2026-10-22T12:45:00-04:00'),
+  dep:    new Date('2026-10-22T13:00:00-04:00'),
+  arr:    new Date('2026-10-22T16:04:00-04:00')
+};
+var STEPS = [
+  {t:T.leave,  h:'8:45 AM',  title:'Salir de Vega Baja', note:'Unos 45 min a 1 hora hasta Mall of San Juan.'},
+  {t:T.status, h:'9:30 AM',  title:'Revisar estatus del parking', note:'Pestaña Parking, botón de estatus en vivo.'},
+  {t:T.parked, h:'10:00 AM', title:'Estacionado en Mall of San Juan', note:'Guagua cada 30 min, tarda unos 30 min.', key:true},
+  {t:T.airport,h:'11:00 AM', title:'En el aeropuerto, Terminal A', note:'JetBlue. Check in y seguridad.', key:true},
+  {t:T.board,  h:'12:15 PM', title:'Empieza el boarding', note:'Ten el pase listo en la pestaña Pase.', key:true},
+  {t:T.door,   h:'12:45 PM', title:'Cierran la puerta', note:'Después de esta hora no entras.'},
+  {t:T.dep,    h:'1:00 PM',  title:'Despega B6934', note:'Unas 3 horas de vuelo.'},
+  {t:T.arr,    h:'4:04 PM',  title:'Llegas a Orlando (MCO)', note:'Terminal C.'}
+];
+var SUPS = [
+  {id:'leaky', name:'Amen Leaky Gut', per:3},
+  {id:'theanine', name:'L theanine', per:1},
+  {id:'omega', name:'Omega 3 Fish Oil', per:1},
+  {id:'vitc', name:'Vitamina C', per:1},
+  {id:'zinc', name:'Zinc Picolinate', per:1},
+  {id:'d3k2', name:'D3 + K2', per:1},
+  {id:'ashwa', name:'Ashwagandha', per:2},
+  {id:'mag', name:'Magnesium Citrate', per:1}
+];
+var TRIP_DAYS = 10; // Oct 23 to Nov 1
+var DAYS = [];
+for (var i=0;i<TRIP_DAYS;i++){ var d=new Date(2026,9,23+i); DAYS.push(d); }
+var WD = ['dom','lun','mar','mié','jue','vie','sáb'];
+var MO = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+/* ---------- storage ---------- */
+var KEY='viajeMCO.v1';
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+var S = load();
+S.packed = S.packed || {}; S.taken = S.taken || {}; S.passTab = S.passTab || 'ida';
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+var idb = null;
+function db(){
+  if (idb) return idb;
+  idb = new Promise(function(res,rej){
+    try{
+      var r = indexedDB.open('viajeMCO',1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore('pass'); };
+      r.onsuccess = function(){ res(r.result); };
+      r.onerror = function(){ rej(r.error); };
+    }catch(e){ rej(e); }
+  });
+  return idb;
+}
+function passGet(k){ return db().then(function(d){ return new Promise(function(res){ var q=d.transaction('pass').objectStore('pass').get(k); q.onsuccess=function(){res(q.result||null)}; q.onerror=function(){res(null)}; }); }).catch(function(){ return null; }); }
+function passSet(k,v){ return db().then(function(d){ return new Promise(function(res,rej){ var tx=d.transaction('pass','readwrite'); if(v==null) tx.objectStore('pass').delete(k); else tx.objectStore('pass').put(v,k); tx.oncomplete=res; tx.onerror=function(){rej(tx.error)}; }); }); }
+
+/* ---------- helpers ---------- */
+var app = document.getElementById('app');
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(function(){t.hidden=true},1700); }
+function copy(text){
+  var done=function(){ toast('Copiado'); };
+  try{ navigator.clipboard.writeText(text).then(done, fallback); }catch(e){ fallback(); }
+  function fallback(){ var ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); done(); }catch(e){} ta.remove(); }
+}
+function dur(ms){
+  var m=Math.max(0,Math.round(ms/60000)), d=Math.floor(m/1440), h=Math.floor(m%1440/60), mi=m%60;
+  if (d>0) return d+' d '+h+' h';
+  if (h>0) return h+' h '+mi+' min';
+  return mi+' min';
+}
+function dayKey(d){ return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+
+/* ---------- views ---------- */
+function phase(now){
+  if (now < T.leave)  return {label:'Sales de casa en', at:T.leave, warn:false};
+  if (now < T.parked) return {label:'Debes estar estacionado en', at:T.parked, warn:true};
+  if (now < T.board)  return {label:'Boarding en', at:T.board, warn:true};
+  if (now < T.door)   return {label:'Cierran la puerta en', at:T.door, warn:true};
+  if (now < T.dep)    return {label:'Despegas en', at:T.dep, warn:false};
+  if (now < T.arr)    return {label:'Llegas a Orlando en', at:T.arr, warn:false};
+  return null;
+}
+
+function vViaje(){
+  var now=new Date(), p=phase(now);
+  var countHtml = p
+    ? '<div class="card"><span class="phase"><span class="dot'+(p.warn?' warn':'')+'"></span>'+p.label+'</span><div class="count"><span class="big" id="cd">'+dur(p.at-now)+'</span></div></div>'
+    : '<div class="card"><span class="phase"><span class="dot"></span>Ya estás en Orlando</span><p class="muted small">Disfruta el viaje. El regreso es el domingo 1 de noviembre.</p></div>';
+  var tl = STEPS.map(function(s,i){
+    var next = STEPS[i+1];
+    var cls = (s.key?'key ':'') + (now >= (next?next.t:T.arr) && now>=s.t ? 'done' : (now>=s.t?'now':''));
+    return '<li class="'+cls+'"><span class="t">'+s.h+'</span><span class="rail"><span class="node"></span></span><span><b>'+esc(s.title)+'</b><br><span class="muted small">'+esc(s.note)+'</span></span></li>';
+  }).join('');
+  return '<section class="view">'+
+    '<header><div class="eyebrow">Jueves 22 de octubre</div><h1>Viaje a Orlando</h1></header>'+
+    '<article class="pass" aria-label="Vuelo B6934">'+
+      '<div class="head"><span class="eyebrow" style="color:#c7d2e6">JetBlue</span><span class="chip">B6934</span></div>'+
+      '<div class="route"><div><div class="code">SJU</div><div class="city">San Juan · Terminal A</div></div>'+
+      '<div class="mid"><svg><use href="#i-plane"/></svg>3 h</div>'+
+      '<div class="r"><div class="code">MCO</div><div class="city">Orlando · Terminal C</div></div></div>'+
+      '<div class="perf"></div>'+
+      '<div class="times"><div class="key"><div class="eyebrow">Boarding</div><div class="v">12:15</div></div><div><div class="eyebrow">Puerta</div><div class="v">12:45</div></div><div><div class="eyebrow">Sale</div><div class="v">1:00</div></div><div><div class="eyebrow">Llega</div><div class="v">4:04</div></div></div>'+
+    '</article>'+
+    countHtml+
+    '<div class="card"><h2>El jueves, hora por hora</h2><ol class="tl">'+tl+'</ol></div>'+
+    '<div class="list">'+
+      '<div class="kv"><span class="k">Ida</span><span class="v">Jue 22 oct, B6934</span></div>'+
+      '<div class="kv"><span class="k">Regreso</span><span class="v">Dom 1 nov <span class="muted small">(vuelo por comprar)</span></span></div>'+
+      '<div class="kv"><span class="k">Duración</span><span class="v">11 días</span></div>'+
+    '</div>'+
+    '<div class="row"><a class="btn ghost" href="https://www.flightradar24.com/data/flights/b6934" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Seguir el vuelo en vivo</a></div>'+
+    '<p class="foot">Revisa la app de JetBlue el jueves temprano por cambios de hora o puerta.</p>'+
+  '</section>';
+}
+
+function vPase(){
+  var tab=S.passTab;
+  return '<section class="view">'+
+    '<header><div class="eyebrow">Boarding pass</div><h1>Tu pase</h1></header>'+
+    '<div class="seg" role="tablist"><button role="tab" data-pt="ida" aria-selected="'+(tab==='ida')+'">Ida 22 oct</button><button role="tab" data-pt="regreso" aria-selected="'+(tab==='regreso')+'">Regreso 1 nov</button></div>'+
+    '<div class="slot" id="slot"><div class="card muted small">Cargando…</div></div>'+
+    '<input type="file" id="file" accept="image/*" hidden>'+
+    '<div class="callout small">El pase se guarda solo en este iPhone, no se sube a ningún lado, y lo puedes ver sin internet. Sube el brillo de la pantalla cuando lo vayan a escanear. También lo puedes añadir a Apple Wallet desde la app de JetBlue como respaldo.</div>'+
+  '</section>';
+}
+function renderSlot(){
+  var slot=document.getElementById('slot'); if(!slot) return;
+  var k=S.passTab;
+  passGet(k).then(function(blob){
+    if (!document.getElementById('slot')) return;
+    if (blob){
+      var url=URL.createObjectURL(blob);
+      slot.innerHTML='<div class="pass-img"><img src="'+url+'" alt="Boarding pass '+k+'"></div>'+
+        '<div class="row"><button class="btn ghost" data-act="pick">Cambiar</button><button class="btn danger" data-act="del">Quitar</button></div>';
+    } else {
+      var label = k==='ida' ? 'Añade el screenshot del boarding pass del vuelo B6934.' : 'Cuando compres el regreso, añade aquí su boarding pass.';
+      slot.innerHTML='<div class="empty"><svg><use href="#i-img"/></svg><b>Todavía no hay pase</b><p class="muted small">'+label+' Ya puedes hacer check in en la app de JetBlue (abre 24 horas antes) y tomarle screenshot al código.</p><button class="btn" data-act="pick">Añadir boarding pass</button></div>';
+    }
+  });
+}
+
+function vParking(){
+  var script='Me voy hoy, jueves 22 de octubre, en el vuelo B6934 de JetBlue a Orlando, que sale a la 1:00 PM. Regreso el domingo 1 de noviembre. Son 11 días.';
+  return '<section class="view">'+
+    '<header><div class="eyebrow">Mall of San Juan o Allied</div><h1>Parking</h1></header>'+
+    '<div class="card"><div class="row" style="align-items:center;justify-content:space-between"><h2>¿Está lleno?</h2><span class="offline" id="net"></span></div>'+
+      '<p class="small muted">La página del aeropuerto dice en tiempo real si el Park &amp; Ride del Mall está abierto o lleno. Busca la fila “Mall of SJ (Park and Ride)”.</p>'+
+      '<a class="btn" href="https://aeropuertosju.com/transportacion/" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Ver estatus en vivo</a></div>'+
+
+    '<div class="card"><h2>Lo que le dices al parking</h2><p class="script" id="script">'+script+'</p><button class="btn ghost" data-copy="script">Copiar texto</button></div>'+
+
+    '<div class="card"><div class="row" style="align-items:center;gap:8px"><span class="tag a">Plan A</span><h2>SJU Park &amp; Ride</h2></div>'+
+      '<div class="list" style="background:var(--surface2)">'+
+        '<div class="kv"><span class="k">Dónde</span><span class="v">1000 The Mall of San Juan Blvd, San Juan 00924. Lado este, pisos 2 al 5.</span></div>'+
+        '<div class="kv"><span class="k">Costo</span><span class="v">$60 los días 1 al 5, luego $9.50 por día. Tu viaje: <b class="mono">$107.50</b> a <b class="mono">$117</b>.</span></div>'+
+        '<div class="kv"><span class="k">Guagua</span><span class="v">Gratis, cada 30 min, 24/7. Sale del primer nivel a los Terminales A y C.</span></div>'+
+        '<div class="kv"><span class="k">Llaves</span><span class="v">Te quedas con tu llave.</span></div>'+
+        '<div class="kv"><span class="k">Boleto</span><span class="v">Guárdalo bien. Si lo pierdes cobran todos los días completos. Tómale foto.</span></div>'+
+        '<div class="kv"><span class="k">Reserva</span><span class="v">El sistema no deja reservar hasta el 1 de noviembre. Opción: reservar hasta el 31 y extender desde la app de JustPark al regresar, o llegar sin reserva y pagar al salir.</span></div>'+
+        '<div class="copyline"><span><span class="k muted small">Teléfono</span><br><span class="mono">787 791 4015</span></span><button class="copybtn" data-copytext="7877914015">Copiar</button></div>'+
+      '</div>'+
+      '<a class="btn ghost" href="https://www.justpark.com/96500" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Reserva en JustPark</a>'+
+    '</div>'+
+
+    '<div class="card"><div class="row" style="align-items:center;gap:8px"><span class="tag b">Plan B</span><h2>Allied Park and Fly</h2></div>'+
+      '<div class="list" style="background:var(--surface2)">'+
+        '<div class="kv"><span class="k">Dónde</span><span class="v">10200 Calle Celestial (Marginal Los Ángeles), Carolina, PR 00979. A unos 10 a 15 min del Mall.</span></div>'+
+        '<div class="kv"><span class="k">Costo</span><span class="v">$12.99 diarios más IVU y fees. Unos <b class="mono">$143</b> más IVU por 11 días.</span></div>'+
+        '<div class="kv"><span class="k">Espacios</span><span class="v">No publican estatus en línea. Llama antes.</span></div>'+
+        '<div class="copyline"><span><span class="k muted small">Teléfono</span><br><span class="mono">787 726 7350</span></span><button class="copybtn" data-copytext="7877267350">Copiar</button></div>'+
+      '</div>'+
+      '<a class="btn ghost" href="https://maps.apple.com/?q=Allied+Park+and+Fly&amp;address=10200+Calle+Celestial,+Carolina,+PR+00979" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Abrir en Mapas</a>'+
+      '<p class="small"><b>Antes de dejar las llaves:</b> fotos al carro por los 4 lados, al odómetro y a la gasolina, con la hora visible. Saca todo lo de valor.</p>'+
+    '</div>'+
+  '</section>';
+}
+
+function vPastillas(){
+  var total=0, packed=0;
+  var rows=SUPS.map(function(s){
+    var q=s.per*TRIP_DAYS; total+=q; if(S.packed[s.id]) packed+=q;
+    return '<label class="check"><input type="checkbox" data-pack="'+s.id+'"'+(S.packed[s.id]?' checked':'')+'><span class="box"><svg><use href="#i-check"/></svg></span><span class="name">'+esc(s.name)+'<br><span class="muted small">'+s.per+' diaria'+(s.per>1?'s':'')+'</span></span><span class="qty">'+q+'</span></label>';
+  }).join('');
+  // pick selected day
+  var today=new Date(), sel=S.day;
+  if (!sel){ sel = dayKey(DAYS[0]); DAYS.forEach(function(d){ if(dayKey(d)===dayKey(today)) sel=dayKey(d); }); }
+  S.day=sel;
+  var dayBtns=DAYS.map(function(d){
+    var k=dayKey(d), t=S.taken[k]||{}, n=SUPS.filter(function(s){return t[s.id]}).length;
+    var cls = n===SUPS.length?'full':(n>0?'part':'');
+    return '<button class="day '+cls+'" data-day="'+k+'" aria-selected="'+(k===sel)+'"><span class="w">'+WD[d.getDay()]+'</span><span class="n">'+d.getDate()+'</span><span class="m"></span></button>';
+  }).join('');
+  var selDate = DAYS.filter(function(d){return dayKey(d)===sel})[0] || DAYS[0];
+  var t=S.taken[sel]||{};
+  var takeRows=SUPS.map(function(s){
+    return '<label class="check"><input type="checkbox" data-take="'+s.id+'"'+(t[s.id]?' checked':'')+'><span class="box"><svg><use href="#i-check"/></svg></span><span class="name">'+esc(s.name)+'</span><span class="qty" style="font-size:.95rem">'+s.per+'</span></label>';
+  }).join('');
+  var pct=Math.round(packed/total*100);
+  return '<section class="view">'+
+    '<header><div class="eyebrow">Del 23 de octubre al 1 de noviembre</div><h1>Pastillas</h1></header>'+
+    '<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2>Para empacar</h2><span class="mono muted small">'+packed+' de '+total+'</span></div>'+
+      '<div class="meter" aria-hidden="true"><i style="width:'+pct+'%"></i></div>'+
+      '<div class="list" style="background:var(--surface2)">'+rows+'</div>'+
+      '<p class="small muted">10 días de viaje. Las del jueves 22 te las tomas en casa. Si el 1 de noviembre te las tomas ya en casa, lleva un día menos.</p>'+
+    '</div>'+
+    '<div class="card"><h2>Durante el viaje</h2>'+
+      '<div class="days" id="days">'+dayBtns+'</div>'+
+      '<div class="row" style="justify-content:space-between;align-items:center"><span class="muted small">'+WD[selDate.getDay()]+' '+selDate.getDate()+' '+MO[selDate.getMonth()]+'</span><button class="copybtn" data-act="all">Marcar todas</button></div>'+
+      '<div class="list" style="background:var(--surface2)">'+takeRows+'</div>'+
+    '</div>'+
+  '</section>';
+}
+
+/* ---------- router ---------- */
+var VIEWS={viaje:vViaje,pase:vPase,parking:vParking,pastillas:vPastillas};
+function current(){ var h=(location.hash||'').replace('#',''); return VIEWS[h]?h:'viaje'; }
+function render(){
+  var v=current();
+  app.innerHTML=VIEWS[v]();
+  document.querySelectorAll('nav.tabs a').forEach(function(a){ a.setAttribute('aria-current', a.dataset.tab===v?'page':'false'); });
+  if (v==='pase') renderSlot();
+  if (v==='parking') netBadge();
+  if (v==='pastillas'){ var b=document.querySelector('.day[aria-selected="true"]'); if(b) b.scrollIntoView({inline:'center',block:'nearest'}); }
+}
+window.addEventListener('hashchange',function(){ render(); window.scrollTo(0,0); });
+
+function netBadge(){ var n=document.getElementById('net'); if(n) n.textContent = navigator.onLine ? 'Con internet' : 'Sin internet, el estatus no carga'; }
+window.addEventListener('online',netBadge); window.addEventListener('offline',netBadge);
+
+/* ---------- events ---------- */
+app.addEventListener('click',function(e){
+  var el=e.target.closest('[data-pt],[data-act],[data-copy],[data-copytext],[data-day]'); if(!el) return;
+  if (el.dataset.pt){ S.passTab=el.dataset.pt; save(); render(); return; }
+  if (el.dataset.day){ S.day=el.dataset.day; save(); render(); return; }
+  if (el.dataset.copy){ copy(document.getElementById(el.dataset.copy).textContent); return; }
+  if (el.dataset.copytext){ copy(el.dataset.copytext); return; }
+  var a=el.dataset.act;
+  if (a==='pick'){ document.getElementById('file').click(); }
+  if (a==='del'){
+    if (el.dataset.confirm){ passSet(S.passTab,null).then(renderSlot); toast('Pase quitado'); }
+    else { el.dataset.confirm='1'; el.textContent='Toca otra vez para quitar'; setTimeout(function(){ if(el.isConnected){ delete el.dataset.confirm; el.textContent='Quitar'; } },3000); }
+  }
+  if (a==='all'){ var t=S.taken[S.day]=S.taken[S.day]||{}; var allOn=SUPS.every(function(s){return t[s.id]}); SUPS.forEach(function(s){ t[s.id]=!allOn; }); save(); render(); }
+});
+app.addEventListener('change',function(e){
+  var el=e.target;
+  if (el.id==='file' && el.files && el.files[0]){
+    passSet(S.passTab, el.files[0]).then(function(){ toast('Pase guardado'); renderSlot(); }, function(){ toast('No se pudo guardar el pase'); });
+    el.value='';
+    return;
+  }
+  if (el.dataset.pack){ S.packed[el.dataset.pack]=el.checked; save(); render(); return; }
+  if (el.dataset.take){ var t=S.taken[S.day]=S.taken[S.day]||{}; t[el.dataset.take]=el.checked; save(); render(); return; }
+});
+
+/* live countdown */
+setInterval(function(){
+  if (current()!=='viaje') return;
+  var p=phase(new Date()), cd=document.getElementById('cd');
+  if (!p || !cd || cd.dataset.phase && cd.dataset.phase!==p.label){ render(); return; }
+  cd.dataset.phase=p.label; cd.textContent=dur(p.at-new Date());
+}, 20000);
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) render(); });
+
+render();
+
+if ('serviceWorker' in navigator && location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+})();
+</script>
+</body>
+</html>
