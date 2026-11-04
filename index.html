@@ -231,6 +231,23 @@ var T = { // Puerto Rico and Orlando are both UTC-4 on these dates
   dep:    new Date('2026-10-22T13:00:00-04:00'),
   arr:    new Date('2026-10-22T16:04:00-04:00')
 };
+// Return: B6 1333 MCO to SJU, Wed Nov 4. Orlando is UTC-5 (EST), Puerto Rico UTC-4.
+var R = {
+  airport:new Date('2026-11-04T12:40:00-05:00'),
+  board:  new Date('2026-11-04T13:57:00-05:00'),
+  door:   new Date('2026-11-04T14:27:00-05:00'),
+  dep:    new Date('2026-11-04T14:42:00-05:00'),
+  arr:    new Date('2026-11-04T18:30:00-04:00'),
+  car:    new Date('2026-11-04T19:00:00-04:00')
+};
+var RSTEPS = [
+  {t:R.airport,h:'12:40 PM', title:'En el aeropuerto MCO, Terminal C', note:'Hora de Orlando. 2 horas antes del vuelo. Bag drop y seguridad.', key:true},
+  {t:R.board,  h:'1:57 PM',  title:'Empieza el boarding', note:'Grupo 6, asiento 24C. Pase en la pestaña Pase.', key:true},
+  {t:R.door,   h:'2:27 PM',  title:'Cierran la puerta', note:'Más o menos 15 min antes de despegar.'},
+  {t:R.dep,    h:'2:42 PM',  title:'Despega B6 1333', note:'Unas 2 h 50 min de vuelo.'},
+  {t:R.arr,    h:'6:30 PM',  title:'Llegas a San Juan (SJU)', note:'Hora de Puerto Rico (una hora más que Orlando). Terminal A.', key:true},
+  {t:R.car,    h:'7:00 PM',  title:'Sacar el carro del multipisos', note:'E2 Multipisos, boleto 0263866. Mira la pestaña Carro.'}
+];
 var STEPS = [
   {t:T.leave,  h:'8:45 AM',  title:'Salir de Vega Baja', note:'Unos 45 min a 1 hora hasta Mall of San Juan.'},
   {t:T.status, h:'9:30 AM',  title:'Revisar estatus del parking', note:'Pestaña Parking, botón de estatus en vivo.'},
@@ -284,7 +301,7 @@ var MO = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic
 var KEY='viajeMCO.v1';
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
 var S = load();
-S.packed = S.packed || {}; S.taken = S.taken || {}; S.passTab = S.passTab || 'ida';
+S.packed = S.packed || {}; S.taken = S.taken || {}; S.passTab = (new Date() > new Date('2026-10-23T00:00:00-04:00')) ? (S.passTab2 || 'regreso') : (S.passTab || 'ida');
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 
 var idb = null;
@@ -321,7 +338,16 @@ function dur(ms){
 function dayKey(d){ return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
 
 /* ---------- views ---------- */
+function rphase(now){
+  if (now < R.airport) return {label:'Debes estar en el aeropuerto en', at:R.airport, warn:true};
+  if (now < R.board)   return {label:'Boarding en', at:R.board, warn:true};
+  if (now < R.door)    return {label:'Cierran la puerta en', at:R.door, warn:true};
+  if (now < R.dep)     return {label:'Despegas en', at:R.dep, warn:false};
+  if (now < R.arr)     return {label:'Llegas a San Juan en', at:R.arr, warn:false};
+  return null;
+}
 function phase(now){
+  if (now > T.arr) return rphase(now);
   if (now < T.leave)  return {label:'Sales de casa en', at:T.leave, warn:false};
   if (now < T.parked) return {label:'Debes estar estacionado en', at:T.parked, warn:true};
   if (now < T.board)  return {label:'Boarding en', at:T.board, warn:true};
@@ -332,15 +358,37 @@ function phase(now){
 }
 
 function vViaje(){
-  var now=new Date(), p=phase(now);
+  var now=new Date(), p=phase(now), ret = now > T.arr;
+  var steps = ret ? RSTEPS : STEPS, last = ret ? R.car : T.arr;
   var countHtml = p
     ? '<div class="card"><span class="phase"><span class="dot'+(p.warn?' warn':'')+'"></span>'+p.label+'</span><div class="count"><span class="big" id="cd">'+dur(p.at-now)+'</span></div></div>'
-    : '<div class="card"><span class="phase"><span class="dot"></span>Ya estás en Orlando</span><p class="muted small">Disfruta el viaje. El regreso es el domingo 1 de noviembre.</p></div>';
-  var tl = STEPS.map(function(s,i){
-    var next = STEPS[i+1];
-    var cls = (s.key?'key ':'') + (now >= (next?next.t:T.arr) && now>=s.t ? 'done' : (now>=s.t?'now':''));
+    : '<div class="card"><span class="phase"><span class="dot"></span>Ya estás en San Juan</span><p class="muted small">Bienvenido de vuelta. Busca el carro en el E2 Multipisos.</p></div>';
+  var tl = steps.map(function(s,i){
+    var next = steps[i+1];
+    var cls = (s.key?'key ':'') + (now >= (next?next.t:last) && now>=s.t ? 'done' : (now>=s.t?'now':''));
     return '<li class="'+cls+'"><span class="t">'+s.h+'</span><span class="rail"><span class="node"></span></span><span><b>'+esc(s.title)+'</b><br><span class="muted small">'+esc(s.note)+'</span></span></li>';
   }).join('');
+  var retPass = '<article class="pass" aria-label="Vuelo B6 1333">'+
+      '<div class="head"><span class="eyebrow" style="color:#c7d2e6">JetBlue · Regreso</span><span class="chip">B6 1333</span></div>'+
+      '<div class="route"><div><div class="code">MCO</div><div class="city">Orlando · Terminal C</div></div>'+
+      '<div class="mid"><svg><use href="#i-plane"/></svg>2 h 50</div>'+
+      '<div class="r"><div class="code">SJU</div><div class="city">San Juan · Terminal A</div></div></div>'+
+      '<div class="perf"></div>'+
+      '<div class="times"><div class="key"><div class="eyebrow">Boarding</div><div class="v">1:57</div></div><div><div class="eyebrow">Sale</div><div class="v">2:42</div></div><div><div class="eyebrow">Grupo</div><div class="v">6</div></div><div><div class="eyebrow">Asiento</div><div class="v">24C</div></div></div>'+
+      '<p class="small" style="padding:0 18px 16px;color:#c7d2e6;margin:0">Hora de Orlando. Llegas a San Juan como a las 6:30 PM hora de PR. Puerta todavía sin asignar.</p>'+
+    '</article>';
+  if (ret) return '<section class="view">'+
+    '<header><div class="eyebrow">Miércoles 4 de noviembre</div><h1>Regreso a San Juan</h1></header>'+
+    retPass+countHtml+
+    '<div class="card"><h2>Hoy, hora por hora</h2><ol class="tl">'+tl+'</ol></div>'+
+    '<div class="list">'+
+      '<div class="kv"><span class="k">Ida</span><span class="v">Jue 22 oct, B6934</span></div>'+
+      '<div class="kv"><span class="k">Regreso</span><span class="v">Mié 4 nov, B6 1333</span></div>'+
+      '<div class="kv"><span class="k">Duración</span><span class="v">14 días</span></div>'+
+    '</div>'+
+    '<div class="row"><a class="btn ghost" href="https://www.flightradar24.com/data/flights/b61333" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Seguir el vuelo en vivo</a></div>'+
+    '<p class="foot">Revisa la app de JetBlue para la puerta y cualquier cambio de hora.</p>'+
+  '</section>';
   return '<section class="view">'+
     '<header><div class="eyebrow">Jueves 22 de octubre</div><h1>Viaje a Orlando</h1></header>'+
     '<article class="pass" aria-label="Vuelo B6934">'+
@@ -355,7 +403,7 @@ function vViaje(){
     '<div class="card"><h2>El jueves, hora por hora</h2><ol class="tl">'+tl+'</ol></div>'+
     '<div class="list">'+
       '<div class="kv"><span class="k">Ida</span><span class="v">Jue 22 oct, B6934</span></div>'+
-      '<div class="kv"><span class="k">Regreso</span><span class="v">Mié 4 nov, llega 6:30 PM</span></div>'+
+      '<div class="kv"><span class="k">Regreso</span><span class="v">Mié 4 nov, B6 1333</span></div>'+
       '<div class="kv"><span class="k">Duración</span><span class="v">14 días</span></div>'+
     '</div>'+
     '<div class="row"><a class="btn ghost" href="https://www.flightradar24.com/data/flights/b6934" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Seguir el vuelo en vivo</a></div>'+
@@ -367,7 +415,7 @@ function vPase(){
   var tab=S.passTab;
   return '<section class="view">'+
     '<header><div class="eyebrow">Boarding pass</div><h1>Tu pase</h1></header>'+
-    '<div class="seg" role="tablist"><button role="tab" data-pt="ida" aria-selected="'+(tab==='ida')+'">Ida 22 oct</button><button role="tab" data-pt="regreso" aria-selected="'+(tab==='regreso')+'">Regreso 1 nov</button></div>'+
+    '<div class="seg" role="tablist"><button role="tab" data-pt="ida" aria-selected="'+(tab==='ida')+'">Ida 22 oct</button><button role="tab" data-pt="regreso" aria-selected="'+(tab==='regreso')+'">Regreso 4 nov</button></div>'+
     '<div class="slot" id="slot"><div class="card muted small">Cargando…</div></div>'+
     '<input type="file" id="file" accept="image/*" hidden>'+
     '<div class="callout small">El pase se guarda solo en este iPhone, no se sube a ningún lado, y lo puedes ver sin internet. Sube el brillo de la pantalla cuando lo vayan a escanear. También lo puedes añadir a Apple Wallet desde la app de JetBlue como respaldo.</div>'+
@@ -383,7 +431,7 @@ function renderSlot(){
       slot.innerHTML='<div class="pass-img"><img src="'+url+'" alt="Boarding pass '+k+'"></div>'+
         '<div class="row"><button class="btn ghost" data-act="pick">Cambiar</button><button class="btn danger" data-act="del">Quitar</button></div>';
     } else {
-      var label = k==='ida' ? 'Añade el screenshot del boarding pass del vuelo B6934.' : 'Cuando compres el regreso, añade aquí su boarding pass.';
+      var label = k==='ida' ? 'Añade el screenshot del boarding pass del vuelo B6934.' : 'Añade el screenshot del boarding pass del vuelo B6 1333 (grupo 6, asiento 24C).';
       slot.innerHTML='<div class="empty"><svg><use href="#i-img"/></svg><b>Todavía no hay pase</b><p class="muted small">'+label+' Ya puedes hacer check in en la app de JetBlue (abre 24 horas antes) y tomarle screenshot al código.</p><button class="btn" data-act="pick">Añadir boarding pass</button></div>';
     }
   });
@@ -494,7 +542,7 @@ function vClima(){
 
 /* ---------- router ---------- */
 /* ---------- car parking cost ---------- */
-var PARK_IN = new Date('2026-10-22T10:00:00-04:00');
+var PARK_IN = new Date('2026-10-22T09:22:00-04:00');
 var PARK_OUT_DEFAULT = '2026-11-04T19:00';
 function mallCost(days){ // SJU Park & Ride: $60 days 1-5, $9.50 days 6-14, $9 day 15+
   if (days<=0) return 0;
@@ -504,7 +552,7 @@ function parkDays(out){ return Math.max(1, Math.ceil((out-PARK_IN)/86400000)); }
 function money(n){ return '$'+n.toFixed(2); }
 function outDate(){ var v=S.parkOut||PARK_OUT_DEFAULT; return new Date(v+':00-04:00'); }
 function vCarro(){
-  var lot=S.lot||'mall', out=outDate(), days=parkDays(out), now=new Date();
+  var lot=S.lotSel||'garage', out=outDate(), days=parkDays(out), now=new Date();
   var hrs=Math.round((out-PARK_IN)/3600000), dd=Math.floor(hrs/24), hh=hrs%24;
   var body;
   if (lot==='mall'){
@@ -515,6 +563,11 @@ function vCarro(){
       (extra15?'<span>Día 15 en adelante ('+extra15+' × $9)</span><span class="mono">'+money(extra15*9)+'</span>':'')+
       '<span class="sum">Total</span><span class="mono sum">'+money(mallCost(days))+'</span></div>'+
       '<p class="small muted">El IVU ya está incluido. Si perdiste el boleto te cobran el máximo por los días que estuvo. Si pagaste una parte por JustPark, al salir pagas solo la diferencia.</p>';
+  } else if (lot==='garage'){
+    body='<div class="brk">'+
+      '<span>'+days+' días × $29.50</span><span class="mono">'+money(days*29.5)+'</span>'+
+      '<span class="sum">Total</span><span class="mono sum">'+money(days*29.5)+'</span></div>'+
+      '<p class="small muted">Parking Multi Pisos SJU, frente al Terminal A. Tarifa diaria de $29.50 sin descuento por estadía larga (calculadora oficial del aeropuerto, octubre 2026). Se paga en las máquinas de los pisos 1 al 4 o a la salida. Confírmalo al 787 791 4015.</p>';
   } else {
     var base=days*12.99, ivu=base*0.115;
     body='<div class="brk">'+
@@ -523,18 +576,18 @@ function vCarro(){
       '<span class="sum">Total aproximado</span><span class="mono sum">'+money(base+ivu)+'</span></div>'+
       '<p class="small muted">Allied añade fees que no publican. Llama para el número exacto: 787 726 7350.</p>';
   }
-  var total = lot==='mall'?mallCost(days):days*12.99*1.115;
+  var total = lot==='mall'?mallCost(days):(lot==='garage'?days*29.5:days*12.99*1.115);
   var live = now>PARK_IN && now<out ? '<p class="small">Ahora mismo lleva <b>'+parkDays(now)+' días</b> cobrados.</p>' : '';
   return '<section class="view">'+
     '<header><div class="eyebrow">Desde el jueves 22 de octubre</div><h1>Carro</h1></header>'+
-    '<div class="seg" role="tablist"><button role="tab" data-lot="mall" aria-selected="'+(lot==='mall')+'">Mall of San Juan</button><button role="tab" data-lot="allied" aria-selected="'+(lot==='allied')+'">Allied</button></div>'+
+    '<div class="seg" role="tablist" style="grid-template-columns:1fr 1fr 1fr"><button role="tab" data-lot="garage" aria-selected="'+(lot==='garage')+'">Multipisos</button><button role="tab" data-lot="mall" aria-selected="'+(lot==='mall')+'">Mall SJ</button><button role="tab" data-lot="allied" aria-selected="'+(lot==='allied')+'">Allied</button></div>'+
     '<div class="card"><span class="eyebrow">Vas a pagar</span><div class="total">'+money(total)+'</div>'+
       '<p class="muted small">'+days+' días cobrados ('+dd+' días y '+hh+' horas estacionado)</p>'+live+'</div>'+
     '<div class="card calc">'+
-      '<div class="kv"><span class="k">Entró</span><span class="v">Jue 22 oct, 10:00 AM</span></div>'+
+      '<div class="kv"><span class="k">Entró</span><span class="v">Jue 22 oct, 9:22 AM (boleto 0263866, E2 Multipisos)</span></div>'+
       '<label class="k small muted" for="parkOut">Sale</label>'+
-      '<input type="datetime-local" id="parkOut" value="'+(S.parkOut||PARK_OUT_DEFAULT)+'" min="2026-10-22T10:00">'+
-      '<p class="small muted">Cámbialo si sales a otra hora. Pasarte de las 10:00 AM de cualquier día suma un día más.</p>'+
+      '<input type="datetime-local" id="parkOut" value="'+(S.parkOut||PARK_OUT_DEFAULT)+'" min="2026-10-22T09:22">'+
+      '<p class="small muted">Cámbialo si sales a otra hora. Pasarte de las 9:22 AM de cualquier día suma un día más.</p>'+
     '</div>'+
     '<div class="card">'+body+'</div>'+
   '</section>';
@@ -558,8 +611,8 @@ window.addEventListener('online',netBadge); window.addEventListener('offline',ne
 /* ---------- events ---------- */
 app.addEventListener('click',function(e){
   var el=e.target.closest('[data-pt],[data-act],[data-copy],[data-copytext],[data-day],[data-lot]'); if(!el) return;
-  if (el.dataset.lot){ S.lot=el.dataset.lot; save(); render(); return; }
-  if (el.dataset.pt){ S.passTab=el.dataset.pt; save(); render(); return; }
+  if (el.dataset.lot){ S.lotSel=el.dataset.lot; save(); render(); return; }
+  if (el.dataset.pt){ S.passTab=el.dataset.pt; S.passTab2=el.dataset.pt; save(); render(); return; }
   if (el.dataset.day){ S.day=el.dataset.day; save(); render(); return; }
   if (el.dataset.copy){ copy(document.getElementById(el.dataset.copy).textContent); return; }
   if (el.dataset.copytext){ copy(el.dataset.copytext); return; }
