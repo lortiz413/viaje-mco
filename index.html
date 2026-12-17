@@ -154,7 +154,7 @@ p{margin:0}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;
   padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-right,0px));
   background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);
-  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr)}
+  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr)}
 nav.tabs a{font-size:.62rem}
 .calc input[type=datetime-local]{width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--ink);font:inherit;min-height:46px}
 .total{font-family:var(--display);font-size:3rem;font-weight:800;letter-spacing:-.02em;color:var(--amber);line-height:1;font-variant-numeric:tabular-nums}
@@ -208,9 +208,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <nav class="tabs" aria-label="Secciones">
   <a href="#viaje" data-tab="viaje"><svg><use href="#i-plane"/></svg>Viaje</a>
   <a href="#clima" data-tab="clima"><svg><use href="#i-sun"/></svg>Clima</a>
-  <a href="#carro" data-tab="carro"><svg><use href="#i-cash"/></svg>Carro</a>
+  <a href="#plan" data-tab="plan"><svg><use href="#i-car"/></svg>Transporte</a>
   <a href="#pase" data-tab="pase"><svg><use href="#i-ticket"/></svg>Pase</a>
-  <a href="#parking" data-tab="parking"><svg><use href="#i-car"/></svg>Parking</a>
   <a href="#pastillas" data-tab="pastillas"><svg><use href="#i-pill"/></svg>Pastillas</a>
 </nav>
 
@@ -221,42 +220,43 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 'use strict';
 
 /* ---------- data ---------- */
-var T = { // Puerto Rico and Orlando are both UTC-4 on these dates
-  leave:  new Date('2026-10-22T08:45:00-04:00'),
-  status: new Date('2026-10-22T09:30:00-04:00'),
-  parked: new Date('2026-10-22T10:00:00-04:00'),
-  airport:new Date('2026-10-22T11:00:00-04:00'),
-  board:  new Date('2026-10-22T12:15:00-04:00'),
-  door:   new Date('2026-10-22T12:45:00-04:00'),
-  dep:    new Date('2026-10-22T13:00:00-04:00'),
-  arr:    new Date('2026-10-22T16:04:00-04:00')
+// Viaje: sábado 19 dic 2026 a viernes 9 ene 2027. Puerto Rico es UTC-4. Orlando en invierno es UTC-5 (una hora menos que PR).
+var HOME = 'Estancias de Tortuguero, Calle Turín #628, Vega Baja, PR 00693';
+var F = { // B6 2134, SJU Terminal A a MCO Terminal C
+  airport:new Date('2026-12-19T13:28:00-04:00'),
+  board:  new Date('2026-12-19T14:53:00-04:00'),
+  door:   new Date('2026-12-19T15:13:00-04:00'),
+  dep:    new Date('2026-12-19T15:28:00-04:00'),
+  arr:    new Date('2026-12-19T17:46:00-05:00')
 };
-// Return: B6 1333 MCO to SJU, Wed Nov 4. Orlando is UTC-5 (EST), Puerto Rico UTC-4.
-var R = {
-  airport:new Date('2026-11-04T12:40:00-05:00'),
-  board:  new Date('2026-11-04T13:57:00-05:00'),
-  door:   new Date('2026-11-04T14:27:00-05:00'),
-  dep:    new Date('2026-11-04T14:42:00-05:00'),
-  arr:    new Date('2026-11-04T18:30:00-04:00'),
-  car:    new Date('2026-11-04T19:00:00-04:00')
+var PLANS = {
+  allied:{
+    name:'Allied Park and Fly', short:'Allied',
+    leave:new Date('2026-12-19T11:30:00-04:00'),
+    steps:[
+      {t:'2026-12-19T11:00:00-04:00', h:'11:00 AM', title:'Llamar a Allied', note:'787 726 7350. Confirma que hay espacio y que el shuttle está corriendo.'},
+      {t:'2026-12-19T11:30:00-04:00', h:'11:30 AM', title:'Salir de Vega Baja en el carro', note:'Unos 50 a 60 min hasta Carolina. Sábado antes de Navidad, sal con tiempo.', key:true},
+      {t:'2026-12-19T12:30:00-04:00', h:'12:30 PM', title:'Llegar a Allied y dejar el carro', note:'Fotos al carro por los 4 lados, odómetro y gasolina. Saca todo lo de valor. Guarda el boleto.', key:true},
+      {t:'2026-12-19T12:45:00-04:00', h:'12:45 PM', title:'Shuttle al aeropuerto', note:'Unos 10 a 15 min hasta el Terminal A.'}
+    ]
+  },
+  uber:{
+    name:'Uber desde la casa', short:'Uber',
+    leave:new Date('2026-12-19T12:00:00-04:00'),
+    steps:[
+      {t:'2026-12-18T20:00:00-04:00', h:'Vie 18, noche', title:'Programar el Uber (Uber Reserve)', note:'Recogido el sábado a las 12:00 PM en la casa. Así aseguras carro y precio.'},
+      {t:'2026-12-19T11:45:00-04:00', h:'11:45 AM', title:'Maletas listas en la puerta', note:'Revisa en la app que el conductor ya va de camino.'},
+      {t:'2026-12-19T12:00:00-04:00', h:'12:00 PM', title:'Te recoge el Uber en la casa', note:'Calle Turín #628. Verifica tablilla y conductor antes de montarte.', key:true},
+      {t:'2026-12-19T13:00:00-04:00', h:'1:00 PM', title:'Te deja en Salidas, Terminal A', note:'Dile al conductor JetBlue, Terminal A.'}
+    ]
+  }
 };
-var RSTEPS = [
-  {t:R.airport,h:'12:40 PM', title:'En el aeropuerto MCO, Terminal C', note:'Hora de Orlando. 2 horas antes del vuelo. Bag drop y seguridad.', key:true},
-  {t:R.board,  h:'1:57 PM',  title:'Empieza el boarding', note:'Grupo 6, asiento 24C. Pase en la pestaña Pase.', key:true},
-  {t:R.door,   h:'2:27 PM',  title:'Cierran la puerta', note:'Más o menos 15 min antes de despegar.'},
-  {t:R.dep,    h:'2:42 PM',  title:'Despega B6 1333', note:'Unas 2 h 50 min de vuelo.'},
-  {t:R.arr,    h:'6:30 PM',  title:'Llegas a San Juan (SJU)', note:'Hora de Puerto Rico (una hora más que Orlando). Terminal A.', key:true},
-  {t:R.car,    h:'7:00 PM',  title:'Sacar el carro del multipisos', note:'E2 Multipisos, boleto 0263866. Mira la pestaña Carro.'}
-];
-var STEPS = [
-  {t:T.leave,  h:'8:45 AM',  title:'Salir de Vega Baja', note:'Unos 45 min a 1 hora hasta Mall of San Juan.'},
-  {t:T.status, h:'9:30 AM',  title:'Revisar estatus del parking', note:'Pestaña Parking, botón de estatus en vivo.'},
-  {t:T.parked, h:'10:00 AM', title:'Estacionado en Mall of San Juan', note:'Guagua cada 30 min, tarda unos 30 min.', key:true},
-  {t:T.airport,h:'11:00 AM', title:'En el aeropuerto, Terminal A', note:'JetBlue. Check in y seguridad.', key:true},
-  {t:T.board,  h:'12:15 PM', title:'Empieza el boarding', note:'Ten el pase listo en la pestaña Pase.', key:true},
-  {t:T.door,   h:'12:45 PM', title:'Cierran la puerta', note:'Después de esta hora no entras.'},
-  {t:T.dep,    h:'1:00 PM',  title:'Despega B6934', note:'Unas 3 horas de vuelo.'},
-  {t:T.arr,    h:'4:04 PM',  title:'Llegas a Orlando (MCO)', note:'Terminal C.'}
+var COMMON = [
+  {t:'2026-12-19T13:28:00-04:00', h:'1:28 PM', title:'En el aeropuerto, Terminal A', note:'JetBlue. Bag drop y seguridad. 2 horas antes del vuelo.', key:true},
+  {t:'2026-12-19T14:53:00-04:00', h:'2:53 PM', title:'Empieza el boarding', note:'Asiento 10C. Pase en la pestaña Pase.', key:true},
+  {t:'2026-12-19T15:13:00-04:00', h:'3:13 PM', title:'Cierran la puerta', note:'Después de esta hora no entras.'},
+  {t:'2026-12-19T15:28:00-04:00', h:'3:28 PM', title:'Despega B6 2134', note:'Unas 3 h 18 min de vuelo.'},
+  {t:'2026-12-19T17:46:00-05:00', h:'5:46 PM', title:'Llegas a Orlando (MCO)', note:'Hora de Orlando (6:46 PM en PR). Terminal C.', key:true}
 ];
 var SUPS = [
   {id:'leaky', name:'Amen Leaky Gut', per:3},
@@ -268,41 +268,40 @@ var SUPS = [
   {id:'ashwa', name:'Ashwagandha', per:2},
   {id:'mag', name:'Magnesium Citrate', per:1}
 ];
-// Forecast snapshot taken Oct 21 (WeatherBug, Orlando). Oct 31 and Nov 1 are October averages.
+// Pronóstico de Weather Underground tomado el 17 dic para el 19 al 21. Lo demás son promedios de diciembre y enero en Orlando.
 var WX = [
-  {d:'2026-10-22', hi:77, lo:59, c:'sun',   t:'Soleado', r:0,  n:'Llegas. Noche fresca.'},
-  {d:'2026-10-23', hi:78, lo:62, c:'sun',   t:'Soleado, con brisa', r:5},
-  {d:'2026-10-24', hi:78, lo:67, c:'storm', t:'Parcialmente soleado, ventoso', r:50, n:'Posibles tormentas en la tarde.'},
-  {d:'2026-10-25', hi:78, lo:69, c:'rain',  t:'Parcialmente soleado, ventoso', r:50},
-  {d:'2026-10-26', hi:79, lo:67, c:'sun',   t:'Mayormente soleado, ventoso', r:20},
-  {d:'2026-10-27', hi:80, lo:68, c:'sun',   t:'Mayormente soleado, ventoso', r:20},
-  {d:'2026-10-28', hi:80, lo:69, c:'cloud', t:'Parcialmente nublado', r:10},
-  {d:'2026-10-29', hi:83, lo:68, c:'cloud', t:'Parcialmente nublado', r:10},
-  {d:'2026-10-30', hi:82, lo:68, c:'cloud', t:'Parcialmente nublado', r:30},
-  {d:'2026-10-31', hi:82, lo:64, c:'avg',   t:'Promedio de octubre', r:null, n:'Halloween.'},
-  {d:'2026-11-01', hi:81, lo:63, c:'avg',   t:'Promedio de noviembre', r:null, n:'Regreso.'}
+  {d:'2026-12-19', hi:65, lo:55, c:'rain',  t:'Nublado, aguaceros en la tarde', r:70, n:'Llegas. Ten algo de abrigo a mano al salir de MCO.'},
+  {d:'2026-12-20', hi:66, lo:53, c:'rain',  t:'Aguaceros', r:50},
+  {d:'2026-12-21', hi:69, lo:55, c:'cloud', t:'Parcialmente nublado', r:10},
+  {d:'2026-12-24', hi:73, lo:53, c:'avg',   t:'Promedio de diciembre', r:null, n:'Nochebuena.'},
+  {d:'2026-12-31', hi:72, lo:51, c:'avg',   t:'Promedio de fin de año', r:null, n:'Despedida de año. Noche fría.'},
+  {d:'2027-01-06', hi:72, lo:50, c:'avg',   t:'Promedio de enero', r:null, n:'Día de Reyes.'},
+  {d:'2027-01-09', hi:72, lo:50, c:'avg',   t:'Promedio de enero', r:null, n:'Regreso.'}
 ];
 var PACK = [
-  'Ropa ligera: t shirts y shorts para el día (77 a 83 °F)',
-  'Un hoodie o chaqueta liviana para las noches del 22 y 23 (59 a 62 °F)',
-  'Pantalones largos para salir de noche',
-  'Paraguas pequeño o rain jacket para el sábado 24 y domingo 25',
-  'Tenis cómodos que aguanten agua',
-  'Gafas de sol y bloqueador',
-  'Gorra (va a haber viento varios días)'
+  'Chaqueta o abrigo de verdad para las noches (45 a 55 °F)',
+  'Dos hoodies o sweaters',
+  'Pantalones largos (más que shorts esta vez)',
+  'Algunas t shirts y un par de shorts para los días buenos (70 °F)',
+  'Medias gruesas y tenis cerrados',
+  'Paraguas pequeño o rain jacket para el 19 y el 20',
+  'Ropa de salir para Nochebuena y despedida de año',
+  'Ropa para dormir abrigada'
 ];
-var TRIP_DAYS = 10; // Oct 23 to Nov 1
+var TRIP_DAYS = 21; // 20 dic al 9 ene. Las del 19 te las tomas en casa.
 var DAYS = [];
-for (var i=0;i<TRIP_DAYS;i++){ var d=new Date(2026,9,23+i); DAYS.push(d); }
+for (var i=0;i<TRIP_DAYS;i++){ DAYS.push(new Date(2026,11,20+i)); }
 var WD = ['dom','lun','mar','mié','jue','vie','sáb'];
 var MO = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 
 /* ---------- storage ---------- */
-var KEY='viajeMCO.v1';
+var KEY='viajeMCO.dic2026';
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
 var S = load();
-S.packed = S.packed || {}; S.taken = S.taken || {}; S.passTab = (new Date() > new Date('2026-10-23T00:00:00-04:00')) ? (S.passTab2 || 'regreso') : (S.passTab || 'ida');
+S.packed = S.packed || {}; S.taken = S.taken || {}; S.plan = S.plan || 'uber';
+S.passTab = (new Date() > F.arr) ? 'regreso' : (S.passTab || 'ida');
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+var PASSKEY = {ida:'dic19-ida', regreso:'ene09-regreso'};
 
 var idb = null;
 function db(){
@@ -336,78 +335,56 @@ function dur(ms){
   return mi+' min';
 }
 function dayKey(d){ return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function money(n){ return '$'+n.toFixed(2); }
+function planSeg(){
+  return '<div class="seg" role="tablist"><button role="tab" data-plan="uber" aria-selected="'+(S.plan==='uber')+'">Uber</button><button role="tab" data-plan="allied" aria-selected="'+(S.plan==='allied')+'">Allied Park and Fly</button></div>';
+}
 
 /* ---------- views ---------- */
-function rphase(now){
-  if (now < R.airport) return {label:'Debes estar en el aeropuerto en', at:R.airport, warn:true};
-  if (now < R.board)   return {label:'Boarding en', at:R.board, warn:true};
-  if (now < R.door)    return {label:'Cierran la puerta en', at:R.door, warn:true};
-  if (now < R.dep)     return {label:'Despegas en', at:R.dep, warn:false};
-  if (now < R.arr)     return {label:'Llegas a San Juan en', at:R.arr, warn:false};
-  return null;
-}
 function phase(now){
-  if (now > T.arr) return rphase(now);
-  if (now < T.leave)  return {label:'Sales de casa en', at:T.leave, warn:false};
-  if (now < T.parked) return {label:'Debes estar estacionado en', at:T.parked, warn:true};
-  if (now < T.board)  return {label:'Boarding en', at:T.board, warn:true};
-  if (now < T.door)   return {label:'Cierran la puerta en', at:T.door, warn:true};
-  if (now < T.dep)    return {label:'Despegas en', at:T.dep, warn:false};
-  if (now < T.arr)    return {label:'Llegas a Orlando en', at:T.arr, warn:false};
+  var P=PLANS[S.plan];
+  if (now < P.leave)  return {label: S.plan==='uber' ? 'Te recoge el Uber en' : 'Sales de casa en', at:P.leave, warn:false};
+  if (now < F.airport) return {label:'Debes estar en el aeropuerto en', at:F.airport, warn:true};
+  if (now < F.board)  return {label:'Boarding en', at:F.board, warn:true};
+  if (now < F.door)   return {label:'Cierran la puerta en', at:F.door, warn:true};
+  if (now < F.dep)    return {label:'Despegas en', at:F.dep, warn:false};
+  if (now < F.arr)    return {label:'Llegas a Orlando en', at:F.arr, warn:false};
   return null;
 }
 
 function vViaje(){
-  var now=new Date(), p=phase(now), ret = now > T.arr;
-  var steps = ret ? RSTEPS : STEPS, last = ret ? R.car : T.arr;
+  var now=new Date(), p=phase(now), P=PLANS[S.plan];
+  var steps = P.steps.concat(COMMON).map(function(s){ return {t:new Date(s.t),h:s.h,title:s.title,note:s.note,key:s.key}; });
   var countHtml = p
     ? '<div class="card"><span class="phase"><span class="dot'+(p.warn?' warn':'')+'"></span>'+p.label+'</span><div class="count"><span class="big" id="cd">'+dur(p.at-now)+'</span></div></div>'
-    : '<div class="card"><span class="phase"><span class="dot"></span>Ya estás en San Juan</span><p class="muted small">Bienvenido de vuelta. Busca el carro en el E2 Multipisos.</p></div>';
+    : '<div class="card"><span class="phase"><span class="dot"></span>Ya estás en Orlando</span><p class="muted small">El regreso es el viernes 9 de enero. El vuelo todavía está pendiente.</p></div>';
   var tl = steps.map(function(s,i){
     var next = steps[i+1];
-    var cls = (s.key?'key ':'') + (now >= (next?next.t:last) && now>=s.t ? 'done' : (now>=s.t?'now':''));
+    var cls = (s.key?'key ':'') + (next && now >= next.t ? 'done' : (now>=s.t?'now':''));
     return '<li class="'+cls+'"><span class="t">'+s.h+'</span><span class="rail"><span class="node"></span></span><span><b>'+esc(s.title)+'</b><br><span class="muted small">'+esc(s.note)+'</span></span></li>';
   }).join('');
-  var retPass = '<article class="pass" aria-label="Vuelo B6 1333">'+
-      '<div class="head"><span class="eyebrow" style="color:#c7d2e6">JetBlue · Regreso</span><span class="chip">B6 1333</span></div>'+
-      '<div class="route"><div><div class="code">MCO</div><div class="city">Orlando · Terminal C</div></div>'+
-      '<div class="mid"><svg><use href="#i-plane"/></svg>2 h 50</div>'+
-      '<div class="r"><div class="code">SJU</div><div class="city">San Juan · Terminal A</div></div></div>'+
-      '<div class="perf"></div>'+
-      '<div class="times"><div class="key"><div class="eyebrow">Boarding</div><div class="v">1:57</div></div><div><div class="eyebrow">Sale</div><div class="v">2:42</div></div><div><div class="eyebrow">Grupo</div><div class="v">6</div></div><div><div class="eyebrow">Asiento</div><div class="v">24C</div></div></div>'+
-      '<p class="small" style="padding:0 18px 16px;color:#c7d2e6;margin:0">Hora de Orlando. Llegas a San Juan como a las 6:30 PM hora de PR. Puerta todavía sin asignar.</p>'+
-    '</article>';
-  if (ret) return '<section class="view">'+
-    '<header><div class="eyebrow">Miércoles 4 de noviembre</div><h1>Regreso a San Juan</h1></header>'+
-    retPass+countHtml+
-    '<div class="card"><h2>Hoy, hora por hora</h2><ol class="tl">'+tl+'</ol></div>'+
-    '<div class="list">'+
-      '<div class="kv"><span class="k">Ida</span><span class="v">Jue 22 oct, B6934</span></div>'+
-      '<div class="kv"><span class="k">Regreso</span><span class="v">Mié 4 nov, B6 1333</span></div>'+
-      '<div class="kv"><span class="k">Duración</span><span class="v">14 días</span></div>'+
-    '</div>'+
-    '<div class="row"><a class="btn ghost" href="https://www.flightradar24.com/data/flights/b61333" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Seguir el vuelo en vivo</a></div>'+
-    '<p class="foot">Revisa la app de JetBlue para la puerta y cualquier cambio de hora.</p>'+
-  '</section>';
   return '<section class="view">'+
-    '<header><div class="eyebrow">Jueves 22 de octubre</div><h1>Viaje a Orlando</h1></header>'+
-    '<article class="pass" aria-label="Vuelo B6934">'+
-      '<div class="head"><span class="eyebrow" style="color:#c7d2e6">JetBlue</span><span class="chip">B6934</span></div>'+
+    '<header><div class="eyebrow">Sábado 19 de diciembre</div><h1>Viaje a Orlando</h1></header>'+
+    '<article class="pass" aria-label="Vuelo B6 2134">'+
+      '<div class="head"><span class="eyebrow" style="color:#c7d2e6">JetBlue · Ida</span><span class="chip">B6 2134</span></div>'+
       '<div class="route"><div><div class="code">SJU</div><div class="city">San Juan · Terminal A</div></div>'+
-      '<div class="mid"><svg><use href="#i-plane"/></svg>3 h</div>'+
+      '<div class="mid"><svg><use href="#i-plane"/></svg>3 h 18</div>'+
       '<div class="r"><div class="code">MCO</div><div class="city">Orlando · Terminal C</div></div></div>'+
       '<div class="perf"></div>'+
-      '<div class="times"><div class="key"><div class="eyebrow">Boarding</div><div class="v">12:15</div></div><div><div class="eyebrow">Puerta</div><div class="v">12:45</div></div><div><div class="eyebrow">Sale</div><div class="v">1:00</div></div><div><div class="eyebrow">Llega</div><div class="v">4:04</div></div></div>'+
+      '<div class="times"><div class="key"><div class="eyebrow">Boarding</div><div class="v">2:53</div></div><div><div class="eyebrow">Puerta</div><div class="v">3:13</div></div><div><div class="eyebrow">Sale</div><div class="v">3:28</div></div><div><div class="eyebrow">Llega</div><div class="v">5:46</div></div></div>'+
+      '<p class="small" style="padding:0 18px 16px;color:#c7d2e6;margin:0">Asiento 10C. Confirmación EGDBTG. La llegada es hora de Orlando.</p>'+
     '</article>'+
+    planSeg()+
     countHtml+
-    '<div class="card"><h2>El jueves, hora por hora</h2><ol class="tl">'+tl+'</ol></div>'+
+    '<div class="card"><h2>El sábado, hora por hora · '+esc(P.short)+'</h2><ol class="tl">'+tl+'</ol></div>'+
     '<div class="list">'+
-      '<div class="kv"><span class="k">Ida</span><span class="v">Jue 22 oct, B6934</span></div>'+
-      '<div class="kv"><span class="k">Regreso</span><span class="v">Mié 4 nov, B6 1333</span></div>'+
-      '<div class="kv"><span class="k">Duración</span><span class="v">14 días</span></div>'+
+      '<div class="kv"><span class="k">Ida</span><span class="v">Sáb 19 dic, B6 2134</span></div>'+
+      '<div class="kv"><span class="k">Regreso</span><span class="v">Vie 9 ene, vuelo pendiente</span></div>'+
+      '<div class="kv"><span class="k">Duración</span><span class="v">21 días</span></div>'+
+      '<div class="copyline"><span><span class="k muted small">Confirmación</span><br><span class="mono">EGDBTG</span></span><button class="copybtn" data-copytext="EGDBTG">Copiar</button></div>'+
     '</div>'+
-    '<div class="row"><a class="btn ghost" href="https://www.flightradar24.com/data/flights/b6934" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Seguir el vuelo en vivo</a></div>'+
-    '<p class="foot">Revisa la app de JetBlue el jueves temprano por cambios de hora o puerta.</p>'+
+    '<div class="row"><a class="btn ghost" href="https://www.flightradar24.com/data/flights/b62134" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Seguir el vuelo en vivo</a></div>'+
+    '<p class="foot">Revisa la app de JetBlue el sábado temprano por cambios de hora o puerta.</p>'+
   '</section>';
 }
 
@@ -415,7 +392,7 @@ function vPase(){
   var tab=S.passTab;
   return '<section class="view">'+
     '<header><div class="eyebrow">Boarding pass</div><h1>Tu pase</h1></header>'+
-    '<div class="seg" role="tablist"><button role="tab" data-pt="ida" aria-selected="'+(tab==='ida')+'">Ida 22 oct</button><button role="tab" data-pt="regreso" aria-selected="'+(tab==='regreso')+'">Regreso 4 nov</button></div>'+
+    '<div class="seg" role="tablist"><button role="tab" data-pt="ida" aria-selected="'+(tab==='ida')+'">Ida 19 dic</button><button role="tab" data-pt="regreso" aria-selected="'+(tab==='regreso')+'">Regreso 9 ene</button></div>'+
     '<div class="slot" id="slot"><div class="card muted small">Cargando…</div></div>'+
     '<input type="file" id="file" accept="image/*" hidden>'+
     '<div class="callout small">El pase se guarda solo en este iPhone, no se sube a ningún lado, y lo puedes ver sin internet. Sube el brillo de la pantalla cuando lo vayan a escanear. También lo puedes añadir a Apple Wallet desde la app de JetBlue como respaldo.</div>'+
@@ -424,52 +401,83 @@ function vPase(){
 function renderSlot(){
   var slot=document.getElementById('slot'); if(!slot) return;
   var k=S.passTab;
-  passGet(k).then(function(blob){
+  passGet(PASSKEY[k]).then(function(blob){
     if (!document.getElementById('slot')) return;
     if (blob){
       var url=URL.createObjectURL(blob);
       slot.innerHTML='<div class="pass-img"><img src="'+url+'" alt="Boarding pass '+k+'"></div>'+
         '<div class="row"><button class="btn ghost" data-act="pick">Cambiar</button><button class="btn danger" data-act="del">Quitar</button></div>';
     } else {
-      var label = k==='ida' ? 'Añade el screenshot del boarding pass del vuelo B6934.' : 'Añade el screenshot del boarding pass del vuelo B6 1333 (grupo 6, asiento 24C).';
-      slot.innerHTML='<div class="empty"><svg><use href="#i-img"/></svg><b>Todavía no hay pase</b><p class="muted small">'+label+' Ya puedes hacer check in en la app de JetBlue (abre 24 horas antes) y tomarle screenshot al código.</p><button class="btn" data-act="pick">Añadir boarding pass</button></div>';
+      var label = k==='ida' ? 'Añade el screenshot del boarding pass del vuelo B6 2134 (asiento 10C).' : 'El vuelo de regreso del 9 de enero todavía está pendiente. Cuando lo tengas, añade aquí el screenshot.';
+      slot.innerHTML='<div class="empty"><svg><use href="#i-img"/></svg><b>Todavía no hay pase</b><p class="muted small">'+label+' El check in abre 24 horas antes en la app de JetBlue.</p><button class="btn" data-act="pick">Añadir boarding pass</button></div>';
     }
   });
 }
 
-function vParking(){
-  var script='Me voy hoy, jueves 22 de octubre, en el vuelo B6934 de JetBlue a Orlando, que sale a la 1:00 PM. Regreso el domingo 1 de noviembre. Son 11 días.';
-  return '<section class="view">'+
-    '<header><div class="eyebrow">Mall of San Juan o Allied</div><h1>Parking</h1></header>'+
-    '<div class="card"><div class="row" style="align-items:center;justify-content:space-between"><h2>¿Está lleno?</h2><span class="offline" id="net"></span></div>'+
-      '<p class="small muted">La página del aeropuerto dice en tiempo real si el Park &amp; Ride del Mall está abierto o lleno. Busca la fila “Mall of SJ (Park and Ride)”.</p>'+
-      '<a class="btn" href="https://aeropuertosju.com/transportacion/" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Ver estatus en vivo</a></div>'+
+/* ---------- Allied vs Uber ---------- */
+var PARK_IN = new Date('2026-12-19T12:30:00-04:00');
+var PARK_OUT_DEFAULT = '2027-01-09T20:00';
+function parkDays(out){ return Math.max(1, Math.ceil((out-PARK_IN)/86400000)); }
+function outDate(){ var v=S.parkOut||PARK_OUT_DEFAULT; return new Date(v+':00-04:00'); }
+var UBER_LO=45, UBER_HI=60; // estimado por viaje, Vega Baja a SJU
 
-    '<div class="card"><h2>Lo que le dices al parking</h2><p class="script" id="script">'+script+'</p><button class="btn ghost" data-copy="script">Copiar texto</button></div>'+
-
-    '<div class="card"><div class="row" style="align-items:center;gap:8px"><span class="tag a">Plan A</span><h2>SJU Park &amp; Ride</h2></div>'+
-      '<div class="list" style="background:var(--surface2)">'+
-        '<div class="kv"><span class="k">Dónde</span><span class="v">1000 The Mall of San Juan Blvd, San Juan 00924. Lado este, pisos 2 al 5.</span></div>'+
-        '<div class="kv"><span class="k">Costo</span><span class="v">$60 los días 1 al 5, luego $9.50 por día. Tu viaje: <b class="mono">$107.50</b> a <b class="mono">$117</b>.</span></div>'+
-        '<div class="kv"><span class="k">Guagua</span><span class="v">Gratis, cada 30 min, 24/7. Sale del primer nivel a los Terminales A y C.</span></div>'+
-        '<div class="kv"><span class="k">Llaves</span><span class="v">Te quedas con tu llave.</span></div>'+
-        '<div class="kv"><span class="k">Boleto</span><span class="v">Guárdalo bien. Si lo pierdes cobran todos los días completos. Tómale foto.</span></div>'+
-        '<div class="kv"><span class="k">Reserva</span><span class="v">El sistema no deja reservar hasta el 1 de noviembre. Opción: reservar hasta el 31 y extender desde la app de JustPark al regresar, o llegar sin reserva y pagar al salir.</span></div>'+
-        '<div class="copyline"><span><span class="k muted small">Teléfono</span><br><span class="mono">787 791 4015</span></span><button class="copybtn" data-copytext="7877914015">Copiar</button></div>'+
-      '</div>'+
-      '<a class="btn ghost" href="https://www.justpark.com/96500" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Reserva en JustPark</a>'+
+function vPlan(){
+  var plan=S.plan, out=outDate(), days=parkDays(out);
+  var base=days*12.99, ivu=base*0.115, allied=base+ivu;
+  var body;
+  if (plan==='allied'){
+    body =
+    '<div class="card"><span class="eyebrow">Allied, '+days+' días</span><div class="total">'+money(allied)+'</div>'+
+      '<div class="brk" style="margin-top:12px">'+
+        '<span>'+days+' días × $12.99</span><span class="mono">'+money(base)+'</span>'+
+        '<span>IVU 11.5%</span><span class="mono">'+money(ivu)+'</span>'+
+        '<span class="sum">Total aproximado</span><span class="mono sum">'+money(allied)+'</span></div>'+
+      '<label class="k small muted" for="parkOut" style="display:block;margin-top:14px">Cuándo sacas el carro</label>'+
+      '<input type="datetime-local" id="parkOut" value="'+(S.parkOut||PARK_OUT_DEFAULT)+'" min="2027-01-09T00:00">'+
+      '<p class="small muted">Si cobran por bloques de 24 horas desde las 12:30 PM del 19, sacarlo después de las 12:30 PM del 9 suma un día (22 en vez de 21). Allied puede añadir fees que no publican.</p>'+
     '</div>'+
-
-    '<div class="card"><div class="row" style="align-items:center;gap:8px"><span class="tag b">Plan B</span><h2>Allied Park and Fly</h2></div>'+
+    '<div class="card"><h2>Allied Park and Fly</h2>'+
       '<div class="list" style="background:var(--surface2)">'+
-        '<div class="kv"><span class="k">Dónde</span><span class="v">10200 Calle Celestial (Marginal Los Ángeles), Carolina, PR 00979. A unos 10 a 15 min del Mall.</span></div>'+
-        '<div class="kv"><span class="k">Costo</span><span class="v">$12.99 diarios más IVU y fees. Unos <b class="mono">$143</b> más IVU por 11 días.</span></div>'+
-        '<div class="kv"><span class="k">Espacios</span><span class="v">No publican estatus en línea. Llama antes.</span></div>'+
+        '<div class="kv"><span class="k">Dónde</span><span class="v">10200 Calle Celestial (Marginal Los Ángeles), Carolina, PR 00979</span></div>'+
+        '<div class="kv"><span class="k">Llaves</span><span class="v">Se quedan con ellos.</span></div>'+
+        '<div class="kv"><span class="k">Espacios</span><span class="v">No publican estatus en línea. Llama antes de salir.</span></div>'+
+        '<div class="kv"><span class="k">Al regresar</span><span class="v">Llama al llegar a SJU para que manden el shuttle.</span></div>'+
         '<div class="copyline"><span><span class="k muted small">Teléfono</span><br><span class="mono">787 726 7350</span></span><button class="copybtn" data-copytext="7877267350">Copiar</button></div>'+
       '</div>'+
       '<a class="btn ghost" href="https://maps.apple.com/?q=Allied+Park+and+Fly&amp;address=10200+Calle+Celestial,+Carolina,+PR+00979" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Abrir en Mapas</a>'+
-      '<p class="small"><b>Antes de dejar las llaves:</b> fotos al carro por los 4 lados, al odómetro y a la gasolina, con la hora visible. Saca todo lo de valor.</p>'+
+      '<p class="small"><b>Antes de dejar las llaves:</b> fotos al carro por los 4 lados, al odómetro y a la gasolina, con la hora visible. Saca todo lo de valor. Al recogerlo, revísalo antes de irte.</p>'+
+    '</div>';
+  } else {
+    body =
+    '<div class="card"><span class="eyebrow">Uber ida y vuelta (estimado)</span><div class="total">$'+(UBER_LO*2)+' a $'+(UBER_HI*2)+'</div>'+
+      '<p class="small muted" style="margin-top:8px">Unos $'+UBER_LO+' a $'+UBER_HI+' por viaje de Vega Baja a SJU, más propina. Es un estimado: el precio real sale en la app y sube si hay mucha demanda (Navidad y Reyes). Con Uber Reserve el precio queda fijo al programarlo.</p>'+
     '</div>'+
+    '<div class="card"><h2>Ida, sábado 19</h2>'+
+      '<div class="list" style="background:var(--surface2)">'+
+        '<div class="kv"><span class="k">Recogido</span><span class="v">12:00 PM en la casa</span></div>'+
+        '<div class="copyline"><span><span class="k muted small">Dirección</span><br>'+esc(HOME)+'</span><button class="copybtn" data-copytext="'+esc(HOME)+'">Copiar</button></div>'+
+        '<div class="kv"><span class="k">Destino</span><span class="v">SJU, Salidas, Terminal A (JetBlue)</span></div>'+
+        '<div class="kv"><span class="k">Cómo</span><span class="v">Programa el viaje con Uber Reserve el viernes. Puedes reservar hasta 90 días antes.</span></div>'+
+      '</div>'+
+      '<a class="btn" href="https://m.uber.com/" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Abrir Uber</a>'+
+    '</div>'+
+    '<div class="card"><h2>Regreso, viernes 9</h2>'+
+      '<div class="list" style="background:var(--surface2)">'+
+        '<div class="kv"><span class="k">Dónde te recoge</span><span class="v">Primer nivel (llegadas). Sigue los letreros de Ground Transportation; el punto de Uber está casi al final de las puertas de llegada.</span></div>'+
+        '<div class="kv"><span class="k">Cuándo pedirlo</span><span class="v">Cuando ya tengas las maletas. La app te marca el punto exacto según el terminal.</span></div>'+
+        '<div class="kv"><span class="k">Ojo</span><span class="v">No te montes con nadie que te ofrezca Uber dentro del terminal. Verifica tablilla y conductor en la app.</span></div>'+
+        '<div class="kv"><span class="k">Si lo reservas</span><span class="v">Con Uber Reserve el conductor sigue tu vuelo y debe estar al llegar.</span></div>'+
+      '</div>'+
+    '</div>';
+  }
+  var cmp='<div class="card"><h2>Comparación</h2><div class="brk">'+
+      '<span>Allied ('+days+' días + IVU)</span><span class="mono">'+money(allied)+'</span>'+
+      '<span>Uber ida y vuelta</span><span class="mono">$'+(UBER_LO*2)+' a $'+(UBER_HI*2)+'</span>'+
+      '<span class="sum">Ahorras con Uber</span><span class="mono sum">'+money(allied-UBER_HI*2)+' a '+money(allied-UBER_LO*2)+'</span></div>'+
+      '<p class="small muted">Con Uber tampoco gastas gasolina hasta Carolina y el carro se queda en la casa.</p></div>';
+  return '<section class="view">'+
+    '<header><div class="eyebrow">Cómo llegar al aeropuerto</div><h1>Allied o Uber</h1></header>'+
+    planSeg()+body+cmp+
   '</section>';
 }
 
@@ -479,7 +487,6 @@ function vPastillas(){
     var q=s.per*TRIP_DAYS; total+=q; if(S.packed[s.id]) packed+=q;
     return '<label class="check"><input type="checkbox" data-pack="'+s.id+'"'+(S.packed[s.id]?' checked':'')+'><span class="box"><svg><use href="#i-check"/></svg></span><span class="name">'+esc(s.name)+'<br><span class="muted small">'+s.per+' diaria'+(s.per>1?'s':'')+'</span></span><span class="qty">'+q+'</span></label>';
   }).join('');
-  // pick selected day
   var today=new Date(), sel=S.day;
   if (!sel){ sel = dayKey(DAYS[0]); DAYS.forEach(function(d){ if(dayKey(d)===dayKey(today)) sel=dayKey(d); }); }
   S.day=sel;
@@ -495,11 +502,11 @@ function vPastillas(){
   }).join('');
   var pct=Math.round(packed/total*100);
   return '<section class="view">'+
-    '<header><div class="eyebrow">Del 23 de octubre al 1 de noviembre</div><h1>Pastillas</h1></header>'+
+    '<header><div class="eyebrow">Del 20 de diciembre al 9 de enero</div><h1>Pastillas</h1></header>'+
     '<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2>Para empacar</h2><span class="mono muted small">'+packed+' de '+total+'</span></div>'+
       '<div class="meter" aria-hidden="true"><i style="width:'+pct+'%"></i></div>'+
       '<div class="list" style="background:var(--surface2)">'+rows+'</div>'+
-      '<p class="small muted">10 días de viaje. Las del jueves 22 te las tomas en casa. Si el 1 de noviembre te las tomas ya en casa, lleva un día menos.</p>'+
+      '<p class="small muted">21 días de viaje. Las del sábado 19 te las tomas en casa antes de salir. Si el 9 de enero te las tomas ya en casa, lleva un día menos.</p>'+
     '</div>'+
     '<div class="card"><h2>Durante el viaje</h2>'+
       '<div class="days" id="days">'+dayBtns+'</div>'+
@@ -518,7 +525,7 @@ function vClima(){
   var rows=WX.map(function(w){
     var p=w.d.split('-'), d=new Date(+p[0],+p[1]-1,+p[2]);
     var isToday=dayKey(d)===today;
-    var rain = w.r==null ? '<span class="muted small">sin pronóstico</span>' : (w.r>=30?'<span class="rainp hi">'+w.r+'% lluvia</span>':'<span class="rainp">'+w.r+'%</span>');
+    var rain = w.r==null ? '<span class="muted small">promedio</span>' : (w.r>=30?'<span class="rainp hi">'+w.r+'% lluvia</span>':'<span class="rainp">'+w.r+'%</span>');
     return '<div class="wx'+(isToday?' today':'')+(w.c==='avg'?' avg':'')+'">'+
       '<div class="wd"><span class="w">'+WD[d.getDay()]+'</span><span class="n">'+d.getDate()+'</span></div>'+
       wxIcon(w.c)+
@@ -531,95 +538,39 @@ function vClima(){
     return '<label class="check"><input type="checkbox" data-cloth="'+i+'"'+(on?' checked':'')+'><span class="box"><svg><use href="#i-check"/></svg></span><span class="name">'+esc(t)+'</span><span></span></label>';
   }).join('');
   return '<section class="view">'+
-    '<header><div class="eyebrow">Orlando · 22 oct al 1 nov</div><h1>Clima</h1></header>'+
-    '<div class="card wxsum"><div class="big mono">77° a 83°</div><p>Días calientes y secos, noches frescas al principio. El fin de semana del 24 y 25 viene con viento y chance de tormentas en la tarde.</p></div>'+
+    '<header><div class="eyebrow">Orlando · 19 dic al 9 ene</div><h1>Clima</h1></header>'+
+    '<div class="card wxsum"><div class="big mono">65° a 73°</div><p>Mucho más fresco que en octubre. Días templados y noches frías, entre 45° y 55°. Llegas con aguaceros el sábado 19 y el domingo 20.</p></div>'+
     '<div class="list">'+rows+'</div>'+
-    '<p class="foot">Pronóstico del 21 de octubre en °F. El 31 y el 1 son promedios históricos porque el pronóstico todavía no llega tan lejos.</p>'+
-    '<div class="row"><a class="btn ghost" href="https://weather.com/weather/tenday/l/Orlando+FL" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Pronóstico actualizado</a></div>'+
+    '<p class="foot">El 19 al 21 es pronóstico del 17 de diciembre en °F. Los demás días son promedios porque el pronóstico todavía no llega tan lejos.</p>'+
+    '<div class="row"><a class="btn ghost" href="https://www.wunderground.com/forecast/us/fl/orlando" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Pronóstico actualizado</a></div>'+
     '<div class="card"><h2>Qué ropa llevar</h2><div class="list" style="background:var(--surface2)">'+pack+'</div></div>'+
   '</section>';
 }
 
 /* ---------- router ---------- */
-/* ---------- car parking cost ---------- */
-var PARK_IN = new Date('2026-10-22T09:22:00-04:00');
-var PARK_OUT_DEFAULT = '2026-11-04T19:00';
-function mallCost(days){ // SJU Park & Ride: $60 days 1-5, $9.50 days 6-14, $9 day 15+
-  if (days<=0) return 0;
-  return 60 + Math.max(0,Math.min(days,14)-5)*9.5 + Math.max(0,days-14)*9;
-}
-function parkDays(out){ return Math.max(1, Math.ceil((out-PARK_IN)/86400000)); }
-function money(n){ return '$'+n.toFixed(2); }
-function outDate(){ var v=S.parkOut||PARK_OUT_DEFAULT; return new Date(v+':00-04:00'); }
-function vCarro(){
-  var lot=S.lotSel||'garage', out=outDate(), days=parkDays(out), now=new Date();
-  var hrs=Math.round((out-PARK_IN)/3600000), dd=Math.floor(hrs/24), hh=hrs%24;
-  var body;
-  if (lot==='mall'){
-    var extra=Math.max(0,Math.min(days,14)-5), extra15=Math.max(0,days-14);
-    body='<div class="brk">'+
-      '<span>Días 1 al 5 (tarifa fija)</span><span class="mono">$60.00</span>'+
-      '<span>Días 6 al '+Math.min(days,14)+' ('+extra+' × $9.50)</span><span class="mono">'+money(extra*9.5)+'</span>'+
-      (extra15?'<span>Día 15 en adelante ('+extra15+' × $9)</span><span class="mono">'+money(extra15*9)+'</span>':'')+
-      '<span class="sum">Total</span><span class="mono sum">'+money(mallCost(days))+'</span></div>'+
-      '<p class="small muted">El IVU ya está incluido. Si perdiste el boleto te cobran el máximo por los días que estuvo. Si pagaste una parte por JustPark, al salir pagas solo la diferencia.</p>';
-  } else if (lot==='garage'){
-    body='<div class="brk">'+
-      '<span>'+days+' días × $29.50</span><span class="mono">'+money(days*29.5)+'</span>'+
-      '<span class="sum">Total</span><span class="mono sum">'+money(days*29.5)+'</span></div>'+
-      '<p class="small muted">Parking Multi Pisos SJU, frente al Terminal A. Tarifa diaria de $29.50 sin descuento por estadía larga (calculadora oficial del aeropuerto, octubre 2026). Se paga en las máquinas de los pisos 1 al 4 o a la salida. Confírmalo al 787 791 4015.</p>';
-  } else {
-    var base=days*12.99, ivu=base*0.115;
-    body='<div class="brk">'+
-      '<span>'+days+' días × $12.99</span><span class="mono">'+money(base)+'</span>'+
-      '<span>IVU 11.5%</span><span class="mono">'+money(ivu)+'</span>'+
-      '<span class="sum">Total aproximado</span><span class="mono sum">'+money(base+ivu)+'</span></div>'+
-      '<p class="small muted">Allied añade fees que no publican. Llama para el número exacto: 787 726 7350.</p>';
-  }
-  var total = lot==='mall'?mallCost(days):(lot==='garage'?days*29.5:days*12.99*1.115);
-  var live = now>PARK_IN && now<out ? '<p class="small">Ahora mismo lleva <b>'+parkDays(now)+' días</b> cobrados.</p>' : '';
-  return '<section class="view">'+
-    '<header><div class="eyebrow">Desde el jueves 22 de octubre</div><h1>Carro</h1></header>'+
-    '<div class="seg" role="tablist" style="grid-template-columns:1fr 1fr 1fr"><button role="tab" data-lot="garage" aria-selected="'+(lot==='garage')+'">Multipisos</button><button role="tab" data-lot="mall" aria-selected="'+(lot==='mall')+'">Mall SJ</button><button role="tab" data-lot="allied" aria-selected="'+(lot==='allied')+'">Allied</button></div>'+
-    '<div class="card"><span class="eyebrow">Vas a pagar</span><div class="total">'+money(total)+'</div>'+
-      '<p class="muted small">'+days+' días cobrados ('+dd+' días y '+hh+' horas estacionado)</p>'+live+'</div>'+
-    '<div class="card calc">'+
-      '<div class="kv"><span class="k">Entró</span><span class="v">Jue 22 oct, 9:22 AM (boleto 0263866, E2 Multipisos)</span></div>'+
-      '<label class="k small muted" for="parkOut">Sale</label>'+
-      '<input type="datetime-local" id="parkOut" value="'+(S.parkOut||PARK_OUT_DEFAULT)+'" min="2026-10-22T09:22">'+
-      '<p class="small muted">Cámbialo si sales a otra hora. Pasarte de las 9:22 AM de cualquier día suma un día más.</p>'+
-    '</div>'+
-    '<div class="card">'+body+'</div>'+
-  '</section>';
-}
-
-var VIEWS={viaje:vViaje,clima:vClima,carro:vCarro,pase:vPase,parking:vParking,pastillas:vPastillas};
+var VIEWS={viaje:vViaje,clima:vClima,plan:vPlan,pase:vPase,pastillas:vPastillas};
 function current(){ var h=(location.hash||'').replace('#',''); return VIEWS[h]?h:'viaje'; }
 function render(){
   var v=current();
   app.innerHTML=VIEWS[v]();
   document.querySelectorAll('nav.tabs a').forEach(function(a){ a.setAttribute('aria-current', a.dataset.tab===v?'page':'false'); });
   if (v==='pase') renderSlot();
-  if (v==='parking') netBadge();
   if (v==='pastillas'){ var b=document.querySelector('.day[aria-selected="true"]'); if(b) b.scrollIntoView({inline:'center',block:'nearest'}); }
 }
 window.addEventListener('hashchange',function(){ render(); window.scrollTo(0,0); });
 
-function netBadge(){ var n=document.getElementById('net'); if(n) n.textContent = navigator.onLine ? 'Con internet' : 'Sin internet, el estatus no carga'; }
-window.addEventListener('online',netBadge); window.addEventListener('offline',netBadge);
-
 /* ---------- events ---------- */
 app.addEventListener('click',function(e){
-  var el=e.target.closest('[data-pt],[data-act],[data-copy],[data-copytext],[data-day],[data-lot]'); if(!el) return;
-  if (el.dataset.lot){ S.lotSel=el.dataset.lot; save(); render(); return; }
-  if (el.dataset.pt){ S.passTab=el.dataset.pt; S.passTab2=el.dataset.pt; save(); render(); return; }
+  var el=e.target.closest('[data-pt],[data-act],[data-copy],[data-copytext],[data-day],[data-plan]'); if(!el) return;
+  if (el.dataset.plan){ S.plan=el.dataset.plan; save(); render(); return; }
+  if (el.dataset.pt){ S.passTab=el.dataset.pt; save(); render(); return; }
   if (el.dataset.day){ S.day=el.dataset.day; save(); render(); return; }
   if (el.dataset.copy){ copy(document.getElementById(el.dataset.copy).textContent); return; }
   if (el.dataset.copytext){ copy(el.dataset.copytext); return; }
   var a=el.dataset.act;
   if (a==='pick'){ document.getElementById('file').click(); }
   if (a==='del'){
-    if (el.dataset.confirm){ passSet(S.passTab,null).then(renderSlot); toast('Pase quitado'); }
+    if (el.dataset.confirm){ passSet(PASSKEY[S.passTab],null).then(renderSlot); toast('Pase quitado'); }
     else { el.dataset.confirm='1'; el.textContent='Toca otra vez para quitar'; setTimeout(function(){ if(el.isConnected){ delete el.dataset.confirm; el.textContent='Quitar'; } },3000); }
   }
   if (a==='all'){ var t=S.taken[S.day]=S.taken[S.day]||{}; var allOn=SUPS.every(function(s){return t[s.id]}); SUPS.forEach(function(s){ t[s.id]=!allOn; }); save(); render(); }
@@ -627,7 +578,7 @@ app.addEventListener('click',function(e){
 app.addEventListener('change',function(e){
   var el=e.target;
   if (el.id==='file' && el.files && el.files[0]){
-    passSet(S.passTab, el.files[0]).then(function(){ toast('Pase guardado'); renderSlot(); }, function(){ toast('No se pudo guardar el pase'); });
+    passSet(PASSKEY[S.passTab], el.files[0]).then(function(){ toast('Pase guardado'); renderSlot(); }, function(){ toast('No se pudo guardar el pase'); });
     el.value='';
     return;
   }

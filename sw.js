@@ -1,4 +1,4 @@
-const CACHE = 'viaje-mco-v1';
+const CACHE = 'viaje-mco-dic2026';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
