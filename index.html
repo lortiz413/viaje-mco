@@ -418,6 +418,13 @@ var PARK_IN = new Date('2026-12-19T12:30:00-04:00');
 var PARK_OUT_DEFAULT = '2027-01-09T20:00';
 function parkDays(out){ return Math.max(1, Math.ceil((out-PARK_IN)/86400000)); }
 function outDate(){ var v=S.parkOut||PARK_OUT_DEFAULT; return new Date(v+':00-04:00'); }
+var UBER_TO_SJU = 'https://m.uber.com/ul/?action=setPickup&pickup=my_location'+
+  '&dropoff[latitude]=18.4392&dropoff[longitude]=-66.0019'+
+  '&dropoff[nickname]='+encodeURIComponent('SJU Terminal A (JetBlue)')+
+  '&dropoff[formatted_address]='+encodeURIComponent('Aeropuerto Internacional Luis Muñoz Marín, Terminal A, Carolina, PR 00979');
+var UBER_TO_HOME = 'https://m.uber.com/ul/?action=setPickup&pickup=my_location'+
+  '&dropoff[nickname]='+encodeURIComponent('Casa')+
+  '&dropoff[formatted_address]='+encodeURIComponent('Calle Turín 628, Estancias de Tortuguero, Vega Baja, PR 00693');
 var UBER_LO=45, UBER_HI=60; // estimado por viaje, Vega Baja a SJU
 
 function vPlan(){
@@ -458,7 +465,8 @@ function vPlan(){
         '<div class="kv"><span class="k">Destino</span><span class="v">SJU, Salidas, Terminal A (JetBlue)</span></div>'+
         '<div class="kv"><span class="k">Cómo</span><span class="v">Programa el viaje con Uber Reserve el viernes. Puedes reservar hasta 90 días antes.</span></div>'+
       '</div>'+
-      '<a class="btn" href="https://m.uber.com/" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg>Abrir Uber</a>'+
+      '<a class="btn" href="'+UBER_TO_SJU+'" rel="noopener"><svg><use href="#i-car"/></svg>Pedir Uber al aeropuerto</a>'+
+      '<p class="small muted">Abre la app de Uber con el destino ya puesto (SJU, Terminal A) y te recoge donde estés. Revisa el recogido y el precio antes de confirmar. Para programarlo, toca el reloj en la app.</p>'+
     '</div>'+
     '<div class="card"><h2>Regreso, viernes 9</h2>'+
       '<div class="list" style="background:var(--surface2)">'+
@@ -467,6 +475,8 @@ function vPlan(){
         '<div class="kv"><span class="k">Ojo</span><span class="v">No te montes con nadie que te ofrezca Uber dentro del terminal. Verifica tablilla y conductor en la app.</span></div>'+
         '<div class="kv"><span class="k">Si lo reservas</span><span class="v">Con Uber Reserve el conductor sigue tu vuelo y debe estar al llegar.</span></div>'+
       '</div>'+
+      '<a class="btn" href="'+UBER_TO_HOME+'" rel="noopener"><svg><use href="#i-car"/></svg>Pedir Uber a la casa</a>'+
+      '<p class="small muted">Abre Uber con la casa como destino. Confirma que salió Calle Turín 628 antes de pedirlo.</p>'+
     '</div>';
   }
   var cmp='<div class="card"><h2>Comparación</h2><div class="brk">'+
